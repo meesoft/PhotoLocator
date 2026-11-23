@@ -16,6 +16,6 @@
     </ItemGroup>
 
     <ItemGroup>
-		<PackageReference Include="XAML.MapControl.WPF" Version="17.2.0" />
+		<PackageReference Include="XAML.MapControl.WPF" Version="17.4.0" />
     </ItemGroup>
 </Project>
