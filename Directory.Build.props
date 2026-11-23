@@ -5,6 +5,7 @@
     <AccelerateBuildsInVisualStudio>true</AccelerateBuildsInVisualStudio>
     <Platforms>x64</Platforms>
     <AppendPlatformToOutputPath>false</AppendPlatformToOutputPath>
+    <Features>runtime-async=on</Features>
 
     <!-- Use hard links to speed up build -->
     <CreateHardLinksForAdditionalFilesIfPossible>true</CreateHardLinksForAdditionalFilesIfPossible>
