@@ -227,10 +227,12 @@ namespace PhotoLocator.BitmapOperations
         private static void PrintMatrix(Mat trans, string title)
         {
             var lines = new StringBuilder(title);
-            for (int r = 0; r < trans.Rows; r++)
+            var rows = trans.Rows;
+            var cols = trans.Cols;
+            for (int r = 0; r < rows; r++)
             {
                 lines.AppendLine();
-                for (int c = 0; c < trans.Cols; c++)
+                for (int c = 0; c < cols; c++)
                     lines.Append(CultureInfo.InvariantCulture, $"  {trans.At<double>(r, c):F4}");
             }
             Log.Write(lines.ToString());

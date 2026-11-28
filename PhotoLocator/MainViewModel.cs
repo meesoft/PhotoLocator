@@ -961,7 +961,7 @@ namespace PhotoLocator
             if (target is null)
                 return;
             Directory.SetCurrentDirectory(Path.GetDirectoryName(allSelected[0].FullPath)!);
-            var targetIsDirectory = Directory.Exists(target) || allSelected.Length > 1 || string.IsNullOrEmpty(Path.GetExtension(target)) || target.EndsWith('\\');
+            var targetIsDirectory = Directory.Exists(target) || allSelected.Length > 1 || string.IsNullOrEmpty(Path.GetExtension(target)) || target.EndsWith('\\', StringComparison.Ordinal);
             if (targetIsDirectory && !ConfirmCreateMissingDirectory(target, "Copy files"))
                 return;
             await RunProcessWithProgressBarAsync(async (progressCallback, ct) =>
