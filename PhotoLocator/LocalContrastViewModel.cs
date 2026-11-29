@@ -87,7 +87,8 @@ namespace PhotoLocator
                 _colorToneOperation.SourceChanged();
                 if (value is not null)
                 {
-                    Mouse.OverrideCursor = Cursors.AppStarting;
+                    if (Application.Current is not null)
+                        Mouse.OverrideCursor = Cursors.AppStarting;
                     _sourceFloatBitmap.Assign(value, FloatBitmap.DefaultMonitorGamma);
                     if (IsAstroModeEnabled)
                         ResetCommand.Execute(null);
@@ -466,26 +467,36 @@ namespace PhotoLocator
 
         public ICommand SaveAdjustmentsCommand => new RelayCommand(o =>
         {
-            var dlg = new SaveFileDialog
+            if (o is not string fileName)
             {
-                Title = "Save adjustments",
-                Filter = "Adjustment values (*.pla)|*.pla",
-                DefaultExt = "pla",
-                FileName = FileName + ".pla"
-            };
-            if (dlg.ShowDialog() is true)
-                StoreAdjustmentValues().SaveToJsonFile(dlg.FileName);
+                var dlg = new SaveFileDialog
+                {
+                    Title = "Save adjustments",
+                    Filter = "Adjustment values (*.pla)|*.pla",
+                    DefaultExt = "pla",
+                    FileName = FileName + ".pla"
+                };
+                if (dlg.ShowDialog() is not true)
+                    return;
+                fileName = dlg.FileName;
+            }            
+            StoreAdjustmentValues().SaveToJsonFile(fileName);
         });
 
         public ICommand LoadAdjustmentsCommand => new RelayCommand(o =>
         {
-            var dlg = new OpenFileDialog
+            if (o is not string fileName)
             {
-                Title = "Load adjustments",
-                Filter = "Adjustment values (*.pla)|*.pla"
-            };
-            if (dlg.ShowDialog() is true)
-                RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(dlg.FileName));
+                var dlg = new OpenFileDialog
+                {
+                    Title = "Load adjustments",
+                    Filter = "Adjustment values (*.pla)|*.pla"
+                };
+                if (dlg.ShowDialog() is not true)
+                    return;
+                fileName = dlg.FileName;
+            }
+            RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(fileName));
         });
 
         public void TryLoadAdjustments()
