@@ -62,7 +62,7 @@ namespace PhotoLocator
 
         private void HandleWindowLoaded(object sender, RoutedEventArgs e)
         {
-            MaskTextBox.CaretIndex = Math.Max(0, RenameMask.LastIndexOf('.'));
+            MaskTextBox.CaretIndex = Math.Max(0, RenameMask.LastIndexOf('.', StringComparison.Ordinal));
             MaskTextBox.Focus();
         }
 
@@ -165,7 +165,7 @@ namespace PhotoLocator
         private void HandleEscapeCodeTextBlockMouseUp(object sender, MouseButtonEventArgs e)
         {
             var tag = ((TextBlock)sender).Text;
-            tag = tag[0..(tag.IndexOf('|', 1) + 1)];
+            tag = tag[0..(tag.IndexOf('|', 1, StringComparison.Ordinal) + 1)];
             var caretIndex = MaskTextBox.CaretIndex;
             MaskTextBox.Text = MaskTextBox.Text.Insert(caretIndex, tag);
             MaskTextBox.CaretIndex = caretIndex + tag.Length;

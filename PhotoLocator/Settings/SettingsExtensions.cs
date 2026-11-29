@@ -33,7 +33,7 @@ namespace PhotoLocator.Settings
                 ToLowerInvariant().
                 Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             for (int i = 0; i < extensions.Length; i++)
-                if (!extensions[i].StartsWith('.'))
+                if (!extensions[i].StartsWith('.', StringComparison.Ordinal))
                     extensions[i] = '.' + extensions[i];
             return extensions;
         }

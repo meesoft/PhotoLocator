@@ -150,7 +150,7 @@ namespace PhotoLocator.Metadata
             {
                 if (mask[i] == '|')
                 {
-                    int iEnd = mask.IndexOf('|', i + 1);
+                    int iEnd = mask.IndexOf('|', i + 1, StringComparison.Ordinal);
                     if (iEnd < 0)
                         throw new ArgumentException($"Tag at {i} not closed");
                     var tag = mask[(i + 1)..iEnd];
@@ -165,7 +165,7 @@ namespace PhotoLocator.Metadata
                     else if (TagIs(tag, "*", out var iColon)) // *:skip[:take]
                     {
                         int iColon2;
-                        if (iColon > 0 && (iColon2 = tag.IndexOf(':', iColon + 2)) >= 0)
+                        if (iColon > 0 && (iColon2 = tag.IndexOf(':', iColon + 2, StringComparison.Ordinal)) >= 0)
                         {
                             var startIndex = int.Parse(tag[(iColon + 1)..iColon2], CultureInfo.InvariantCulture);
                             var length = int.Parse(tag[(iColon2 + 1)..], CultureInfo.InvariantCulture);
@@ -189,7 +189,7 @@ namespace PhotoLocator.Metadata
                     {
                         result.Append(GetTimestamp().AddHours(offset).ToString("HH.mm.ss", CultureInfo.InvariantCulture));
                     }
-                    else if (tag.EndsWith('?'))
+                    else if (tag.EndsWith('?', StringComparison.Ordinal))
                     {
                         var iFirstWildcard = tag.IndexOf('?', StringComparison.Ordinal);
                         var nChars = tag.Length - iFirstWildcard;
@@ -248,7 +248,7 @@ namespace PhotoLocator.Metadata
                     {
                         AppendTitle(result, ExifHandler.DescriptionQuery1, ExifHandler.DescriptionQuery2);
                     }
-                    else if (tag.StartsWith('/'))
+                    else if (tag.StartsWith('/', StringComparison.Ordinal))
                     {
                         AppendMetadata(result, GetMetadata()?.GetQuery(tag)?.ToString());
                     }
