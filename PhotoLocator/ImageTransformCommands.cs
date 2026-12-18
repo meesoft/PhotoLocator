@@ -144,7 +144,8 @@ namespace PhotoLocator
                     SourceBitmap = image,
                     FileName = selectedItem.FullPath,
                 };
-                localContrastViewModel.TryLoadAdjustments();
+                if (!localContrastViewModel.TryLoadAdjustments() && localContrastViewModel.IsAstroModeEnabled)
+                    localContrastViewModel.IsDualToneModeEnabled = true;
             }
             var window = new LocalContrastView();
             window.Owner = Application.Current.MainWindow;
