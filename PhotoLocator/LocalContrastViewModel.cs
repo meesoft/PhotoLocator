@@ -499,18 +499,20 @@ namespace PhotoLocator
             RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(fileName));
         });
 
-        public void TryLoadAdjustments()
+        public bool TryLoadAdjustments()
         {
             var adjustmentsFileName = FileName + ".pla";
             if (File.Exists(adjustmentsFileName))
                 try
                 {
                     RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(adjustmentsFileName));
+                    return true;
                 }
                 catch (Exception ex)
                 {
                     Log.Write($"Error loading adjustments from '{adjustmentsFileName}': {ex.Message}");
                 }
+            return false;
         }
 
         public void SaveLastUsedValues()
