@@ -86,18 +86,17 @@ class FitsFileFormatHandler
         DateTimeOffset? timeStamp = observationDate == default ? null : observationDate;
         var metadataString = BuildMetadataString(hdu, width, height, timeStamp);
 
-        var offset = IntMath.Round(hdu.BZero);
-        if (offset == 0)
-            offset = 32768;
-        //var scale = hdu.BScale;
-
         BitmapSource bitmap;
         if (format == BasicHDU.BITPIX_SHORT && channels == 1)
         {
+            var offset = IntMath.Round(hdu.BZero);
+            if (offset == 0)
+                offset = 32768;
+            //var scale = hdu.BScale;
+
             var ch0 = (short[,])hdu.GetChannel(0);
             if (preservePixelFormatAndMetadata)
             {
-
                 var pixels = new ushort[width * height];
                 Parallel.For(0, height, y =>
                 {
@@ -123,6 +122,10 @@ class FitsFileFormatHandler
         }
         else if (format == BasicHDU.BITPIX_SHORT && channels == 3)
         {
+            var offset = IntMath.Round(hdu.BZero);
+            if (offset == 0)
+                offset = 32768;
+
             var ch0 = (short[,])hdu.GetChannel(0);
             var ch1 = (short[,])hdu.GetChannel(1);
             var ch2 = (short[,])hdu.GetChannel(2);
@@ -154,6 +157,49 @@ class FitsFileFormatHandler
                         pixels[iDst++] = (byte)((ch0[y, x] + offset) >> 8);
                         pixels[iDst++] = (byte)((ch1[y, x] + offset) >> 8);
                         pixels[iDst++] = (byte)((ch2[y, x] + offset) >> 8);
+                    }
+                    ct.ThrowIfCancellationRequested();
+                });
+                bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Rgb24, null, pixels, width * 3);
+            }
+        }
+        else if (format == BasicHDU.BITPIX_FLOAT && channels == 3)
+        {
+            //var offset = hdu.BZero;
+
+            var ch0 = (float[,])hdu.GetChannel(0);
+            var ch1 = (float[,])hdu.GetChannel(1);
+            var ch2 = (float[,])hdu.GetChannel(2);
+
+            if (preservePixelFormatAndMetadata)
+            {
+                var scale = hdu.BScale * ushort.MaxValue;
+                var pixels = new ushort[width * height * 3];
+                Parallel.For(0, height, y =>
+                {
+                    var iDst = (height - 1 - y) * width * 3;
+                    for (int x = 0; x < width; x++)
+                    {
+                        pixels[iDst++] = (ushort)(Math.Clamp(ch0[y, x] * scale, 0, ushort.MaxValue));
+                        pixels[iDst++] = (ushort)(Math.Clamp(ch1[y, x] * scale, 0, ushort.MaxValue));
+                        pixels[iDst++] = (ushort)(Math.Clamp(ch2[y, x] * scale, 0, ushort.MaxValue));
+                    }
+                    ct.ThrowIfCancellationRequested();
+                });
+                bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Rgb48, null, pixels, width * 2 * 3);
+            }
+            else
+            {
+                var scale = hdu.BScale * byte.MaxValue;
+                var pixels = new byte[width * height * 3];
+                Parallel.For(0, height, y =>
+                {
+                    var iDst = (height - 1 - y) * width * 3;
+                    for (int x = 0; x < width; x++)
+                    {
+                        pixels[iDst++] = (byte)(Math.Clamp(ch0[y, x] * scale, 0, byte.MaxValue));
+                        pixels[iDst++] = (byte)(Math.Clamp(ch1[y, x] * scale, 0, byte.MaxValue));
+                        pixels[iDst++] = (byte)(Math.Clamp(ch2[y, x] * scale, 0, byte.MaxValue));
                     }
                     ct.ThrowIfCancellationRequested();
                 });
