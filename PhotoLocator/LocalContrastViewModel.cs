@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -36,6 +37,10 @@ namespace PhotoLocator
 
         public LocalContrastViewModel()
         {
+            DenoisingModels = _denoiseOperation.ModelPath is null ? [] :
+                Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(_denoiseOperation.ModelPath)!, "*.onnx", SearchOption.TopDirectoryOnly)
+                .Select(path => new DenoisingModelOption(path, string.Equals(path, _denoiseOperation.ModelPath, StringComparison.OrdinalIgnoreCase))).ToArray();
+
             _updateTimer = new DispatcherTimer(
                 TimeSpan.FromMilliseconds(100),
                 DispatcherPriority.Background,
@@ -251,6 +256,22 @@ namespace PhotoLocator
         public ICommand ResetDetailHandlingCommand => new RelayCommand(o => DetailHandling = DefaultDetailHandling);
 
         public bool IsDenoisingEnabled => _denoiseOperation.ModelPath is not null;
+
+        public IReadOnlyList<DenoisingModelOption> DenoisingModels { get; }
+
+        public bool IsDenoisingModelMenuVisible => DenoisingModels.Count > 1;
+
+        public ICommand SelectDenoisingModelCommand => new RelayCommand(o =>
+        {
+            if (o is not DenoisingModelOption model || model.IsSelected)
+                return;
+
+            _denoiseOperation.ModelPath = model.Path;
+            foreach (var availableModel in DenoisingModels)
+                availableModel.IsSelected = ReferenceEquals(availableModel, model);
+            _denoiseOperation.DstBitmap = null;
+            StartUpdateTimer(FirstParamChanged.Denoising);
+        });
 
         public double DenoisingStrength
         {
@@ -784,5 +805,33 @@ namespace PhotoLocator
             get;
             private set => SetProperty(ref field, value);            
         }
+    }
+
+    sealed class DenoisingModelOption : INotifyPropertyChanged
+    {
+        public DenoisingModelOption(string path, bool isSelected)
+        {
+            Path = path;
+            Name = System.IO.Path.GetFileNameWithoutExtension(path);
+            IsSelected = isSelected;
+        }
+
+        public string Path { get; }
+
+        public string Name { get; }
+
+        public bool IsSelected
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+                field = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }
