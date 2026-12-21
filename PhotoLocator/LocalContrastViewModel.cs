@@ -265,7 +265,10 @@ namespace PhotoLocator
         {
             if (o is not DenoisingModelOption model || model.IsSelected)
                 return;
+            model.IsSelected = false;
+            _updateTimer.IsEnabled = false;
             await FinishPreviewAsync();
+
             _denoiseOperation.ModelPath = model.Path;
             foreach (var availableModel in DenoisingModels)
                 availableModel.IsSelected = ReferenceEquals(availableModel, model);
