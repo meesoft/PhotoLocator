@@ -68,12 +68,13 @@ class FitsFileFormatHandler
         return metadata;
     }*/
 
-    public static (BitmapSource bitmap, DateTimeOffset? timeStamp, string metadataString) LoadFromFile(string fileName, bool preservePixelFormatAndMetadata, CancellationToken ct)
+    public static (BitmapSource bitmap, DateTimeOffset? timeStamp, string metadataString) LoadFromFile(string fileName, 
+        bool preservePixelFormatAndMetadata, CancellationToken ct)
     {
         using var fits = new Fits(fileName, FileAccess.Read);
         var basicHdu = fits.ReadHDU();
         ImageHDU? hdu = null;
-        while (basicHdu is not null && ((hdu = basicHdu as ImageHDU) is null || hdu.BitPix != BasicHDU.BITPIX_SHORT))
+        while (basicHdu is not null && ((hdu = basicHdu as ImageHDU) is null || hdu.BitPix is not (BasicHDU.BITPIX_SHORT or BasicHDU.BITPIX_FLOAT)))
             basicHdu = fits.ReadHDU();
         if (hdu is null)
             throw new FileFormatException("No supported image HDU found in FITS file.");

@@ -261,11 +261,11 @@ namespace PhotoLocator
 
         public bool IsDenoisingModelMenuVisible => DenoisingModels.Count > 1;
 
-        public ICommand SelectDenoisingModelCommand => new RelayCommand(o =>
+        public ICommand SelectDenoisingModelCommand => new RelayCommand(async o =>
         {
             if (o is not DenoisingModelOption model || model.IsSelected)
                 return;
-
+            await FinishPreviewAsync();
             _denoiseOperation.ModelPath = model.Path;
             foreach (var availableModel in DenoisingModels)
                 availableModel.IsSelected = ReferenceEquals(availableModel, model);
