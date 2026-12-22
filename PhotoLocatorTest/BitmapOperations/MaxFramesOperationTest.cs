@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Linq;
 using System.Windows.Media.Imaging;
 
 namespace PhotoLocator.BitmapOperations;

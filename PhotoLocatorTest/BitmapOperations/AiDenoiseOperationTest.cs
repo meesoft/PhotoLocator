@@ -6,15 +6,16 @@ namespace PhotoLocator.BitmapOperations;
 public class AiDenoiseOperationTest
 {
     [TestMethod]
-    [DataRow(8, 1, 6, 2)]
-    [DataRow(8, 1, 8, 0)]
-    [DataRow(8, 3, 6, 2)]
-    [DataRow(8, 3, 8, 0)]
-    public void Apply_ShouldRunDenoiseModel_With3Planes(int imageSize, int planes, int tileSize, int tileOverlap)
+    [DataRow(8, 1, 8, 2, "dncnn_test.onnx")]
+    [DataRow(10, 1, 8, 0, "dncnn_test.onnx")]
+    [DataRow(8, 3, 8, 2, "dncnn_test.onnx")]
+    [DataRow(10, 3, 8, 0, "dncnn_test.onnx")]
+    [DataRow(1440, 3, 768, 50, AiDenoiseOperation.DefaultModelFileName)]
+    public void Apply_ShouldRunDenoiseModel_With3Planes(int imageSize, int planes, int tileSize, int tileOverlap, string modelName)
     {
-        var modelPath = Path.Combine(AppContext.BaseDirectory, "TestData", "dncnn_test.onnx");
+        var modelPath = Path.Combine(AppContext.BaseDirectory, "TestData", modelName);
         if (!File.Exists(modelPath))
-            Assert.Inconclusive($"Pretrained ONNX file not found: {modelPath}. Add a trained dncnn model to PhotoLocatorTest/TestData/dncnn_test.onnx to run this test.");
+            Assert.Inconclusive($"Pretrained ONNX file not found: {modelPath}");
 
         var bitmap = new FloatBitmap(imageSize, imageSize, planes);
         if (planes == 1)

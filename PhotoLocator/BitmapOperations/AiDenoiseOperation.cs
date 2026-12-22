@@ -2,6 +2,7 @@ using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using PhotoLocator.Helpers;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -49,6 +50,8 @@ public class AiDenoiseOperation : OperationBase
 
     public override void Apply()
     {
+        const int MinimumTileSize = 8;
+
         if (SrcBitmap == null)
             throw new InvalidOperationException("SrcBitmap cannot be null.");
         if (DstBitmap == null)
@@ -61,13 +64,15 @@ public class AiDenoiseOperation : OperationBase
         var channels = source.PlaneCount;
         var height = source.Height;
         var width = source.Width;
+        if (width < MinimumTileSize || height < MinimumTileSize)
+            throw new InvalidOperationException($"Image dimensions must be at least {MinimumTileSize}x{MinimumTileSize} pixels for denoising.");
 
         var modelPath = ResolveModelPath(ModelPath);
         if (!File.Exists(modelPath))
             throw new FileNotFoundException($"ONNX model not found: {modelPath}");
 
-        if (TileSize <= 0)
-            throw new InvalidOperationException("TileSize must be greater than zero.");
+        if (TileSize < MinimumTileSize)
+            throw new InvalidOperationException($"TileSize must be at least {MinimumTileSize}.");
         if (TileOverlap < 0)
             TileOverlap = 0;
         if (TileOverlap >= TileSize)
@@ -94,14 +99,13 @@ public class AiDenoiseOperation : OperationBase
 
         var accumulator = new float[height, width, channels];
         var weightMap = new float[height, width];
-        var step = Math.Max(1, TileSize - TileOverlap);
 
-        for (var top = 0; top < height; top += step)
+        foreach (var top in GetTileStarts(height, TileSize, TileOverlap))
         {
             var tileTop = top;
             var tileBottom = Math.Min(top + TileSize, height);
             var tileHeight = tileBottom - tileTop;
-            for (var left = 0; left < width; left += step)
+            foreach (var left in GetTileStarts(width, TileSize, TileOverlap))
             {
                 CancellationToken.ThrowIfCancellationRequested();
                 var tileLeft = left;
@@ -147,6 +151,23 @@ public class AiDenoiseOperation : OperationBase
 
         if (processGrayscaleWithColorModel)
             DstBitmap.Assign(ConvertToGrayscaleOperation.ConvertToGrayscale(DstBitmap));
+    }
+
+    private static IEnumerable<int> GetTileStarts(int length, int tileSize, int overlap)
+    {
+        if (length <= tileSize)
+        {
+            yield return 0;
+            yield break;
+        }
+
+        var step = tileSize - overlap;
+        for (var start = 0; start <= length - tileSize; start += step)
+            yield return start;
+
+        var lastStart = length - tileSize;
+        if ((length - tileSize) % step != 0)
+            yield return lastStart;
     }
 
     private static float GetRampWeight(int position, int length, int leadingOverlap, int trailingOverlap)

@@ -48,6 +48,18 @@
             <MenuItem Header="Restore last used values (Ctrl+Shift+R)" Command="{Binding RestoreLastUsedValuesCommand}" />
             <Separator/>
             <MenuItem Header="Dual color tone mode" IsCheckable="True" IsChecked="{Binding IsDualToneModeEnabled}"/>
+            <MenuItem Header="Denoising model" Visibility="{Binding IsDenoisingModelMenuVisible, Converter={StaticResource BooleanToVisibility}}"
+                      ItemsSource="{Binding DenoisingModels}">
+                <MenuItem.ItemContainerStyle>
+                    <Style TargetType="MenuItem">
+                        <Setter Property="Header" Value="{Binding Name}" />
+                        <Setter Property="IsCheckable" Value="True" />
+                        <Setter Property="IsChecked" Value="{Binding IsSelected, Mode=OneWay}" />
+                        <Setter Property="Command" Value="{Binding PlacementTarget.DataContext.SelectDenoisingModelCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                        <Setter Property="CommandParameter" Value="{Binding}" />
+                    </Style>
+                </MenuItem.ItemContainerStyle>
+            </MenuItem>
         </ContextMenu>
     </Window.ContextMenu>
 

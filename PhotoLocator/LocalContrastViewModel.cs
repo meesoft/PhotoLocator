@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -36,6 +37,10 @@ namespace PhotoLocator
 
         public LocalContrastViewModel()
         {
+            DenoisingModels = _denoiseOperation.ModelPath is null ? [] :
+                Directory.EnumerateFiles(System.IO.Path.GetDirectoryName(_denoiseOperation.ModelPath)!, "*.onnx", SearchOption.TopDirectoryOnly)
+                .Select(path => new DenoisingModelOption(path, string.Equals(path, _denoiseOperation.ModelPath, StringComparison.OrdinalIgnoreCase))).ToArray();
+
             _updateTimer = new DispatcherTimer(
                 TimeSpan.FromMilliseconds(100),
                 DispatcherPriority.Background,
@@ -87,7 +92,8 @@ namespace PhotoLocator
                 _colorToneOperation.SourceChanged();
                 if (value is not null)
                 {
-                    Mouse.OverrideCursor = Cursors.AppStarting;
+                    if (Application.Current is not null)
+                        Mouse.OverrideCursor = Cursors.AppStarting;
                     _sourceFloatBitmap.Assign(value, FloatBitmap.DefaultMonitorGamma);
                     if (IsAstroModeEnabled)
                         ResetCommand.Execute(null);
@@ -250,6 +256,25 @@ namespace PhotoLocator
         public ICommand ResetDetailHandlingCommand => new RelayCommand(o => DetailHandling = DefaultDetailHandling);
 
         public bool IsDenoisingEnabled => _denoiseOperation.ModelPath is not null;
+
+        public IReadOnlyList<DenoisingModelOption> DenoisingModels { get; }
+
+        public bool IsDenoisingModelMenuVisible => DenoisingModels.Count > 1;
+
+        public ICommand SelectDenoisingModelCommand => new RelayCommand(async o =>
+        {
+            if (o is not DenoisingModelOption model || model.IsSelected)
+                return;
+            model.IsSelected = false;
+            _updateTimer.IsEnabled = false;
+            await FinishPreviewAsync();
+
+            _denoiseOperation.ModelPath = model.Path;
+            foreach (var availableModel in DenoisingModels)
+                availableModel.IsSelected = ReferenceEquals(availableModel, model);
+            _denoiseOperation.DstBitmap = null;
+            StartUpdateTimer(FirstParamChanged.Denoising);
+        });
 
         public double DenoisingStrength
         {
@@ -466,40 +491,52 @@ namespace PhotoLocator
 
         public ICommand SaveAdjustmentsCommand => new RelayCommand(o =>
         {
-            var dlg = new SaveFileDialog
+            if (o is not string fileName)
             {
-                Title = "Save adjustments",
-                Filter = "Adjustment values (*.pla)|*.pla",
-                DefaultExt = "pla",
-                FileName = FileName + ".pla"
-            };
-            if (dlg.ShowDialog() is true)
-                StoreAdjustmentValues().SaveToJsonFile(dlg.FileName);
+                var dlg = new SaveFileDialog
+                {
+                    Title = "Save adjustments",
+                    Filter = "Adjustment values (*.pla)|*.pla",
+                    DefaultExt = "pla",
+                    FileName = FileName + ".pla"
+                };
+                if (dlg.ShowDialog() is not true)
+                    return;
+                fileName = dlg.FileName;
+            }            
+            StoreAdjustmentValues().SaveToJsonFile(fileName);
         });
 
         public ICommand LoadAdjustmentsCommand => new RelayCommand(o =>
         {
-            var dlg = new OpenFileDialog
+            if (o is not string fileName)
             {
-                Title = "Load adjustments",
-                Filter = "Adjustment values (*.pla)|*.pla"
-            };
-            if (dlg.ShowDialog() is true)
-                RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(dlg.FileName));
+                var dlg = new OpenFileDialog
+                {
+                    Title = "Load adjustments",
+                    Filter = "Adjustment values (*.pla)|*.pla"
+                };
+                if (dlg.ShowDialog() is not true)
+                    return;
+                fileName = dlg.FileName;
+            }
+            RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(fileName));
         });
 
-        public void TryLoadAdjustments()
+        public bool TryLoadAdjustments()
         {
             var adjustmentsFileName = FileName + ".pla";
             if (File.Exists(adjustmentsFileName))
                 try
                 {
                     RestoreAdjustmentValues(AdjustmentValues.LoadFromJsonFile(adjustmentsFileName));
+                    return true;
                 }
                 catch (Exception ex)
                 {
                     Log.Write($"Error loading adjustments from '{adjustmentsFileName}': {ex.Message}");
                 }
+            return false;
         }
 
         public void SaveLastUsedValues()
@@ -771,5 +808,33 @@ namespace PhotoLocator
             get;
             private set => SetProperty(ref field, value);            
         }
+    }
+
+    sealed class DenoisingModelOption : INotifyPropertyChanged
+    {
+        public DenoisingModelOption(string path, bool isSelected)
+        {
+            Path = path;
+            Name = System.IO.Path.GetFileNameWithoutExtension(path);
+            IsSelected = isSelected;
+        }
+
+        public string Path { get; }
+
+        public string Name { get; }
+
+        public bool IsSelected
+        {
+            get;
+            set
+            {
+                if (field == value)
+                    return;
+                field = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
     }
 }
