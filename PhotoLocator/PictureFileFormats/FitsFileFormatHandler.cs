@@ -172,12 +172,13 @@ class FitsFileFormatHandler
                 if (preservePixelFormatAndMetadata)
                 {
                     var scale = hdu.BScale * ushort.MaxValue;
+                    var offset = hdu.BZero * ushort.MaxValue;
                     var pixels = new ushort[width * height];
                     Parallel.For(0, height, y =>
                     {
                         var iDst = (height - 1 - y) * width;
                         for (int x = 0; x < width; x++)
-                            pixels[iDst++] = (ushort)(Math.Clamp(ch0[y, x] * scale, 0, ushort.MaxValue));
+                            pixels[iDst++] = (ushort)(Math.Clamp(ch0[y, x] * scale + offset, 0, ushort.MaxValue));
                         ct.ThrowIfCancellationRequested();
                     });
                     bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray16, null, pixels, width * 2);
@@ -185,12 +186,13 @@ class FitsFileFormatHandler
                 else
                 {
                     var scale = hdu.BScale * byte.MaxValue;
+                    var offset = hdu.BZero * byte.MaxValue;
                     var pixels = new byte[width * height];
                     Parallel.For(0, height, y =>
                     {
                         var iDst = (height - 1 - y) * width;
                         for (int x = 0; x < width; x++)
-                            pixels[iDst++] = (byte)(Math.Clamp(ch0[y, x] * scale, 0, byte.MaxValue));
+                            pixels[iDst++] = (byte)(Math.Clamp(ch0[y, x] * scale + offset, 0, byte.MaxValue));
                         ct.ThrowIfCancellationRequested();
                     });
                     bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray8, null, pixels, width);
@@ -204,15 +206,16 @@ class FitsFileFormatHandler
                 if (preservePixelFormatAndMetadata)
                 {
                     var scale = hdu.BScale * ushort.MaxValue;
+                    var offset = hdu.BZero * ushort.MaxValue;
                     var pixels = new ushort[width * height * 3];
                     Parallel.For(0, height, y =>
                     {
                         var iDst = (height - 1 - y) * width * 3;
                         for (int x = 0; x < width; x++)
                         {
-                            pixels[iDst++] = (ushort)(Math.Clamp(ch0[y, x] * scale, 0, ushort.MaxValue));
-                            pixels[iDst++] = (ushort)(Math.Clamp(ch1[y, x] * scale, 0, ushort.MaxValue));
-                            pixels[iDst++] = (ushort)(Math.Clamp(ch2[y, x] * scale, 0, ushort.MaxValue));
+                            pixels[iDst++] = (ushort)(Math.Clamp(ch0[y, x] * scale + offset, 0, ushort.MaxValue));
+                            pixels[iDst++] = (ushort)(Math.Clamp(ch1[y, x] * scale + offset, 0, ushort.MaxValue));
+                            pixels[iDst++] = (ushort)(Math.Clamp(ch2[y, x] * scale + offset, 0, ushort.MaxValue));
                         }
                         ct.ThrowIfCancellationRequested();
                     });
@@ -221,15 +224,16 @@ class FitsFileFormatHandler
                 else
                 {
                     var scale = hdu.BScale * byte.MaxValue;
+                    var offset = hdu.BZero * byte.MaxValue;
                     var pixels = new byte[width * height * 3];
                     Parallel.For(0, height, y =>
                     {
                         var iDst = (height - 1 - y) * width * 3;
                         for (int x = 0; x < width; x++)
                         {
-                            pixels[iDst++] = (byte)(Math.Clamp(ch0[y, x] * scale, 0, byte.MaxValue));
-                            pixels[iDst++] = (byte)(Math.Clamp(ch1[y, x] * scale, 0, byte.MaxValue));
-                            pixels[iDst++] = (byte)(Math.Clamp(ch2[y, x] * scale, 0, byte.MaxValue));
+                            pixels[iDst++] = (byte)(Math.Clamp(ch0[y, x] * scale + offset, 0, byte.MaxValue));
+                            pixels[iDst++] = (byte)(Math.Clamp(ch1[y, x] * scale + offset, 0, byte.MaxValue));
+                            pixels[iDst++] = (byte)(Math.Clamp(ch2[y, x] * scale + offset, 0, byte.MaxValue));
                         }
                         ct.ThrowIfCancellationRequested();
                     });
