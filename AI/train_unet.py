@@ -69,7 +69,7 @@ class UNetDenoiser(nn.Module):
 def main():
 	parser = argparse.ArgumentParser(description="Train a U-Net denoiser from paired noisy/clean images.")
 	parser.add_argument("--image-dir", type=str, required=True, help="Directory containing noisy images and matching clean images with a suffix")
-	parser.add_argument("--clean-postfix", type=str, default="_clean", help="Suffix used by each clean image, e.g. '-denoise'")
+	parser.add_argument("--clean-postfix", type=str, default="_clean", help="Suffix used by each clean image, e.g. '_clean' for 'image_clean.png")
 	parser.add_argument("--output", type=str, default="unet_model.pt", help="Path for the trained PyTorch checkpoint")
 	parser.add_argument("--resume", type=str, help="Optional U-Net checkpoint to resume from")
 	parser.add_argument("--validation-image", type=str, help="Optional noisy image to denoise whenever a checkpoint is saved")
