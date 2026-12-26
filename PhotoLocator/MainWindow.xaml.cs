@@ -15,6 +15,8 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using System.Windows.Interop;
+using Forms = System.Windows.Forms;
 
 namespace PhotoLocator
 {
@@ -50,6 +52,20 @@ namespace PhotoLocator
         private void HandleWindowLoaded(object sender, RoutedEventArgs e)
         {
             using var registrySettings = new RegistrySettings();
+
+            var monitorName = registrySettings.MainWindowMonitor;
+            var screen = Forms.Screen.AllScreens.FirstOrDefault(s =>
+                string.Equals(s.DeviceName, monitorName, StringComparison.OrdinalIgnoreCase));
+            if (screen is not null)
+            {
+                WindowState = WindowState.Normal;
+                Left = screen.WorkingArea.Left;
+                Top = screen.WorkingArea.Top;
+            }
+            Width = 1200;
+            Height = 600;
+            WindowState = WindowState.Maximized;
+
             _viewModel.Settings.AssignSettings(registrySettings);
             CheckToolPaths();
 
@@ -122,10 +138,12 @@ namespace PhotoLocator
                     cacheFile.Delete();
         }
 
-        private void HandleWindowClosed(object sender, EventArgs e)
+        private void HandleWindowClosing(object sender, CancelEventArgs e)
         {
             using var registrySettings = new RegistrySettings();
             registrySettings.AssignSettings(_viewModel.Settings);
+            var windowHandle = new WindowInteropHelper(this).Handle;
+            registrySettings.MainWindowMonitor = Forms.Screen.FromHandle(windowHandle).DeviceName;
             if (!string.IsNullOrEmpty(_viewModel.PhotoFolderPath))
                 registrySettings.PhotoFolderPath = _viewModel.PhotoFolderPath;
             registrySettings.ViewMode = _viewModel.SelectedViewModeItem?.Tag as ViewMode? ?? ViewMode.Map;

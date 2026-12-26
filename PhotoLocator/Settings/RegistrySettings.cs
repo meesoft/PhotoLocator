@@ -130,6 +130,12 @@ namespace PhotoLocator.Settings
             set => Key.SetValue(nameof(LeftColumnWidth), value);
         }
 
+        public string? MainWindowMonitor
+        {
+            get => Key.GetValue(nameof(MainWindowMonitor)) as string;
+            set => Key.SetValue(nameof(MainWindowMonitor), value ?? string.Empty);
+        }
+
         public string RenameMasks
         {
             get => Key.GetValue(nameof(RenameMasks)) as string ?? "|DT| [|*:4|]|ext|";
