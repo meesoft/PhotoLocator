@@ -1,5 +1,6 @@
 import argparse
 from pathlib import Path
+from time import perf_counter
 
 import cv2
 import torch
@@ -166,6 +167,7 @@ def main():
 			print(f"Saved validation preview to {preview_path}")
 
 	for epoch in range(start_epoch, args.epochs):
+		epoch_started_at = perf_counter()
 		model.train()
 		running_loss = 0.0
 		for noisy_batch, clean_batch in loader:
@@ -177,8 +179,8 @@ def main():
 			loss.backward()
 			optimizer.step()
 			running_loss += loss.item() * noisy_batch.size(0)
-
 		epoch_loss = running_loss / len(dataset)
+
 		log_message = f"epoch={epoch + 1}/{args.epochs} loss={epoch_loss:.6f}"
 		if validation_target is not None:
 			if validation_image is None:
@@ -187,7 +189,10 @@ def main():
 				model, validation_image, validation_target, args.channels, args.device, args.tile_size, args.tile_overlap
 			)
 			log_message += f" eval_loss={validation_loss:.6f}"
+		epoch_seconds = perf_counter() - epoch_started_at
+		log_message += f" elapsed_time={epoch_seconds:.1f}s"
 		print(log_message)
+
 		if args.checkpoint_interval > 0 and (epoch + 1) % args.checkpoint_interval == 0:
 			checkpoint_path = Path(f"{Path(args.output).with_suffix('')}_epoch_{epoch + 1}.pt")
 			save_checkpoint(checkpoint_path, epoch + 1)

@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -16,6 +17,7 @@ class PairedImageDataset(Dataset):
 		self.channels = channels
 		self.patches_per_image = max(1, patches_per_image)
 		self.use_augment = use_augment
+		self._image_executor = None
 
 		image_files = sorted(self.image_dir.glob("*"))
 		noisy_map = {}
@@ -69,9 +71,12 @@ class PairedImageDataset(Dataset):
 	def __getitem__(self, index):
 		base_index = index // self.patches_per_image
 		noisy_path, clean_path = self.samples[base_index]
-		noisy = self._load_image(noisy_path)
-		clean = self._load_image(clean_path)
-
+		if self._image_executor is None:
+			self._image_executor = ThreadPoolExecutor(max_workers=2)
+		noisy_future = self._image_executor.submit(self._load_image, noisy_path)
+		clean_future = self._image_executor.submit(self._load_image, clean_path)
+		noisy = noisy_future.result()
+		clean = clean_future.result()
 		if noisy.shape[:2] != clean.shape[:2]:
 			raise ValueError(f"Noisy and clean dimensions do not match for {noisy_path.name}: {noisy.shape[:2]} vs {clean.shape[:2]}")
 
