@@ -10,14 +10,13 @@
         xmlns:controls="clr-namespace:PhotoLocator.Controls"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=local:MainViewModel, IsDesignTimeCreatable=True}"
-        Loaded="HandleWindowLoaded" Closed="HandleWindowClosed"
+        Loaded="HandleWindowLoaded" Closing="HandleWindowClosing"
         AllowDrop="True" Drop="HandleDrop" 
         PreviewKeyDown="HandleWindowKeyDown"
         IsEnabled="{Binding IsWindowEnabled}"
-        WindowState="Maximized"
         Title="{Binding WindowTitle}" 
-        Height="500" Width="1200"
-        d:DesignWidth="1800"
+        Height="1" Width="1"
+        d:DesignWidth="1800" d:DesignHeight="500"
         Background="Black">
 
     <Window.Resources>
