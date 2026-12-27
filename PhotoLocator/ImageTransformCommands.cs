@@ -322,11 +322,11 @@ namespace PhotoLocator
             if (o is not (string targetDir, string modelPath))
             {
                 var defaultModelPath = AiDenoiseOperation.TryFindModelInAppDirectory();
-                if (string.IsNullOrWhiteSpace(defaultModelPath))
+                if (defaultModelPath is null || Directory.GetFileSystemEntries(Path.GetDirectoryName(defaultModelPath)!, "*.onnx").Length > 1)
                 {
                     var dlg = new Microsoft.Win32.OpenFileDialog
                     {
-                        Title = "Select DnCNN ONNX model",
+                        Title = "Select denoiser model",
                         Filter = "ONNX model (*.onnx)|*.onnx",
                         CheckFileExists = true,
                         CheckPathExists = true,
