@@ -129,9 +129,9 @@ namespace PhotoLocator
             }
         }
 
-        private static void CleanupTileCache(string tileCachePath)
+        private static async Task CleanupTileCache(string tileCachePath)
         {
-            Task.Delay(4000).Wait();
+            await Task.Delay(4000);
             var timeThreshold = DateTime.Now - TimeSpan.FromDays(365);
             foreach (var cacheFile in new DirectoryInfo(tileCachePath).EnumerateFiles("*.*", SearchOption.AllDirectories))
                 if (cacheFile.CreationTime < timeThreshold)
