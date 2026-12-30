@@ -57,6 +57,30 @@ public class ImageTransformCommandsTest
     }
 
     [TestMethod]
+    public async Task CropSelectedItemAsync_ShouldHandleCr3()
+    {
+        var sourcePath = Path.Combine(AppContext.BaseDirectory, "TestData", "test.cr3");
+        if (!File.Exists(sourcePath))
+            Assert.Inconclusive("CR3 image not found");
+
+        var settings = new ObservableSettings { SavedFilePostfix = "_cropped" };
+        var item = new PictureItemViewModel(sourcePath, false, null, settings);
+        var sourceImage = await item.LoadPreviewAsync(default) ?? throw new InvalidOperationException("Unable to load source image");
+        var mainViewModel = SetupMainViewModelMock(settings, item);
+        var outputPath = Path.ChangeExtension(item.GetProcessedFileName(), ".jpg");
+        File.Delete(outputPath);
+
+        var commands = new ImageTransformCommands(mainViewModel.Object);
+        await commands.CropSelectedItemAsync(sourceImage, new Rect(1000, 1000, 24, 20));
+
+        using var stream = File.OpenRead(outputPath);
+        var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
+        Assert.AreEqual(32, frame.PixelWidth); // ?
+        Assert.AreEqual(20, frame.PixelHeight);
+        Assert.AreEqual(PixelFormats.Bgr24, frame.Format);
+    }
+
+    [TestMethod]
     public async Task ResizeCommand_ShouldProduce48BppFile()
     {
         var sourcePath = Path.Combine(AppContext.BaseDirectory, "TestData", "RGB48.tif");

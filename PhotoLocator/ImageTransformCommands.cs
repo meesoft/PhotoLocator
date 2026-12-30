@@ -54,7 +54,7 @@ namespace PhotoLocator
                 foreach (var item in allSelected)
                 {
                     var targetFileName = item.GetProcessedFileName();
-                    if (JpegTransformations.IsFileTypeSupported(targetFileName))
+                    if (GeneralFileFormatHandler.IsJpegFile(targetFileName))
                     {
                         await JpegTransformations.RotateAsync(item.FullPath, targetFileName, angle, ct);
                     }
@@ -92,7 +92,7 @@ namespace PhotoLocator
                 progressCallback(-1);
                 await using var pause = _mainViewModel.PauseFileSystemWatcher();
                 var targetFileName = selectedItem.GetProcessedFileName();
-                var isJpeg = JpegTransformations.IsFileTypeSupported(targetFileName);
+                var isJpeg = GeneralFileFormatHandler.IsJpegFile(targetFileName);
                 if (!isJpeg && GeneralFileFormatHandler.CanSave(targetFileName))
                 {
                     var (sourceImage, metadata) = await LoadImageWithMetadataAsync(selectedItem, ct);
@@ -111,17 +111,24 @@ namespace PhotoLocator
                         sourceFileName = targetFileName = Path.ChangeExtension(targetFileName, "jpg");
                         if (File.Exists(targetFileName) && MessageBox.Show($"Do you wish to overwrite the file '{Path.GetFileName(targetFileName)}'?", "Crop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                             return;
-                        using var file = await FileHelpers.OpenFileWithRetryAsync(selectedItem.FullPath, ct);
-                        await Task.Run(() =>
+                        if (CR3FileFormatHandler.CanLoad(Path.GetExtension(selectedItem.FullPath).ToLowerInvariant()))
                         {
-                            BitmapMetadata? metadata = null;
-                            try
+                            await CR3FileFormatHandler.ExtractJpegAsync(selectedItem.FullPath, sourceFileName, _mainViewModel.Settings, ct);
+                        }
+                        else
+                        {
+                            using var file = await FileHelpers.OpenFileWithRetryAsync(selectedItem.FullPath, ct);
+                            await Task.Run(() =>
                             {
-                                metadata = ExifHandler.LoadMetadata(file);
-                            }
-                            catch { } // Ignore if there is no supported metadata
-                            GeneralFileFormatHandler.SaveToFile(pictureSource, sourceFileName, metadata, _mainViewModel.Settings);
-                        }, ct);
+                                BitmapMetadata? metadata = null;
+                                try
+                                {
+                                    metadata = ExifHandler.LoadMetadata(file);
+                                }
+                                catch { } // Ignore if there is no supported metadata
+                                GeneralFileFormatHandler.SaveToFile(pictureSource, sourceFileName, metadata, _mainViewModel.Settings);
+                            }, ct);
+                        }
                     }
                     await JpegTransformations.CropAsync(sourceFileName, targetFileName, cropRectangle, ct);
                 }
@@ -283,9 +290,14 @@ namespace PhotoLocator
                         overwriteAll = true;
                     }
 
-                    if (targetType == "jxl" && Path.GetExtension(item.Name).ToLowerInvariant() is ".jpg" or ".jpeg")
+                    var sourceType = Path.GetExtension(item.Name).ToLowerInvariant();
+                    if (GeneralFileFormatHandler.IsJpegFile(sourceType) && targetType == "jxl")
                     {
                         await Task.Run(() => JpegXlFileFormatHandler.TranscodeToJxl(item.FullPath, targetFileName, null, ct), ct);
+                    }
+                    else if (CR3FileFormatHandler.CanLoad(sourceType) && targetType == "jpg")
+                    {
+                        await Task.Run(() => CR3FileFormatHandler.ExtractJpegAsync(item.FullPath, targetFileName, _mainViewModel.Settings, ct), ct);
                     }
                     else
                     {

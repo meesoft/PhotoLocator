@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 
 namespace PhotoLocator.PictureFileFormats
 {
-    static class GeneralFileFormatHandler
+    public static class GeneralFileFormatHandler
     {
         public const string SaveImageFilter = "JPEG|*.jpg|PNG|*.png|TIFF|*.tif|JPEG XR lossless|*.jxr|JPEG XL|*.jxl|BMP|*.bmp";
 
@@ -17,19 +17,26 @@ namespace PhotoLocator.PictureFileFormats
         static string? _jpegliPath;
         static bool _jpegliChecked;
 
-        public static bool IsRawFile(string fileName)
+        internal static string GetLowerExtension(string nameOrExtension) => Path.GetExtension(nameOrExtension).ToLowerInvariant();
+
+        public static bool IsRawFile(string nameOrExtension)
         {
-            return Path.GetExtension(fileName).ToLowerInvariant() is ".cr2" or ".cr3" or ".dng" or ".arw" or ".nef";
+            return GetLowerExtension(nameOrExtension) is ".cr2" or ".cr3" or ".dng" or ".arw" or ".nef";
         }
 
-        public static bool IsVideoFile(string fileName)
+        public static bool IsJpegFile(string nameOrExtension)
         {
-            return Path.GetExtension(fileName).ToLowerInvariant() is ".mp4" or ".mov" or ".avi";
+            return GetLowerExtension(nameOrExtension) is ".jpg" or ".jpeg";
         }
 
-        public static bool CanSave(string fileName)
+        public static bool IsVideoFile(string nameOrExtension)
         {
-            return Path.GetExtension(fileName).ToLowerInvariant() is ".jpg" or ".jpeg" or ".tif" or ".tiff" or ".png" or ".bmp" or ".jxr" or ".jxl";
+            return GetLowerExtension(nameOrExtension) is ".mp4" or ".mov" or ".avi";
+        }
+
+        public static bool CanSave(string nameOrExtension)
+        {
+            return GetLowerExtension(nameOrExtension) is ".jpg" or ".jpeg" or ".tif" or ".tiff" or ".png" or ".bmp" or ".jxr" or ".jxl";
         }
 
         public static BitmapSource LoadFromStream(Stream source, Rotation rotation, int maxPixelWidth, bool preservePixelFormat, CancellationToken ct)
@@ -61,7 +68,7 @@ namespace PhotoLocator.PictureFileFormats
         {
             var ext = Path.GetExtension(targetPath).ToLowerInvariant();
             BitmapEncoder encoder;
-            if (ext is ".jpg" or ".jpeg")
+            if (IsJpegFile(ext))
             {
                 if (!_jpegliChecked)
                 {
