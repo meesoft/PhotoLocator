@@ -112,12 +112,28 @@ class FitsFileFormatHandler
                 }
                 else
                 {
+                    int max = 1;
+                    unsafe
+                    {
+                        fixed (short* src = ch0)
+                        {
+                            int length = width * height;
+                            for (int i = 0; i < length; i++)
+                            {
+                                int value = src[i] + offset;
+                                if (value > max)
+                                    max = value;
+                            }
+                        }
+                    }
+                    var scale = 255.0 / max;
+
                     var pixels = new byte[width * height];
                     Parallel.For(0, height, y =>
                     {
                         var iDst = (height - 1 - y) * width;
                         for (int x = 0; x < width; x++)
-                            pixels[iDst++] = (byte)((ch0[y, x] + offset) >> 8);
+                            pixels[iDst++] = (byte)((ch0[y, x] + offset) * scale + 0.5);
                         ct.ThrowIfCancellationRequested();
                     });
                     bitmap = BitmapSource.Create(width, height, 96, 96, PixelFormats.Gray8, null, pixels, width);

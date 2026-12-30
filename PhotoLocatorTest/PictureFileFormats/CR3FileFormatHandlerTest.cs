@@ -1,4 +1,3 @@
-using OpenCvSharp;
 using System.Windows.Media.Imaging;
 
 namespace PhotoLocator.PictureFileFormats;

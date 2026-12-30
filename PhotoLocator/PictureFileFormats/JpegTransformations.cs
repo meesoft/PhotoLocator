@@ -12,11 +12,6 @@ namespace PhotoLocator.PictureFileFormats
 {
     static class JpegTransformations
     {
-        public static bool IsFileTypeSupported(string fileName)
-        {
-            return Path.GetExtension(fileName).ToLowerInvariant() is ".jpg" or ".jpeg";
-        }
-
         public static async Task RotateAsync(string sourceFileName, string newFileName, int angleDegrees, CancellationToken ct)
         {
             await ProcessFileAsync(sourceFileName, newFileName, angleDegrees.ToString(CultureInfo.InvariantCulture), ct);

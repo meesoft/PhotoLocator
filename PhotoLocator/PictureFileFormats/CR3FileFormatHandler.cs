@@ -1,7 +1,10 @@
+using PhotoLocator.Metadata;
+using PhotoLocator.Settings;
 using System;
 using System.IO;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 
 namespace PhotoLocator.PictureFileFormats
@@ -20,6 +23,29 @@ namespace PhotoLocator.PictureFileFormats
         static readonly byte[] _jpegHeader = [0xff, 0xd8, 0xff];
 
         public static BitmapSource LoadFromStream(Stream stream, Rotation rotation, int maxWidth, bool preservePixelFormat, CancellationToken ct)
+        {
+            return GeneralFileFormatHandler.LoadFromStream(FindJpegStream(stream, ct), rotation, maxWidth, preservePixelFormat, ct);
+        }
+
+        public static async Task ExtractJpegAsync(string sourcePath, string targetPath, ISettings settings, CancellationToken ct)
+        {
+            using (var sourceFile = File.OpenRead(sourcePath))
+            {
+                using var jpegStream = FindJpegStream(sourceFile, ct);
+                GeneralFileFormatHandler.LoadFromStream(jpegStream, Rotation.Rotate0, int.MaxValue, true, ct);
+                var size = (int)jpegStream.Position;
+                jpegStream.Position = 0;
+                var buffer = new Memory<byte>(new byte[size]);
+                if (await jpegStream.ReadAsync(buffer, ct) != size)
+                    throw new IOException("Failed to read JPEG data");
+                using var targetFile = File.Create(targetPath);
+                await targetFile.WriteAsync(buffer, ct);
+            }
+            if (!string.IsNullOrEmpty(settings.ExifToolPath))
+                await ExifTool.TransferMetadataAsync(sourcePath, targetPath, targetPath, settings.ExifToolPath, ct);
+        }
+
+        static OffsetStreamReader FindJpegStream(Stream stream, CancellationToken ct)
         {
             Span<byte> buffer = stackalloc byte[65536];
             var length = stream.Read(buffer);
@@ -44,7 +70,7 @@ namespace PhotoLocator.PictureFileFormats
                     index = 0;
                 }
                 stream.Position += index + index2 - length;
-                return GeneralFileFormatHandler.LoadFromStream(new OffsetStreamReader(stream), rotation, maxWidth, preservePixelFormat, ct);
+                return new OffsetStreamReader(stream);
             }
             throw new FileFormatException();
         }
