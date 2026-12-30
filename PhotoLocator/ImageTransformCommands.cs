@@ -111,7 +111,7 @@ namespace PhotoLocator
                         sourceFileName = targetFileName = Path.ChangeExtension(targetFileName, "jpg");
                         if (File.Exists(targetFileName) && MessageBox.Show($"Do you wish to overwrite the file '{Path.GetFileName(targetFileName)}'?", "Crop", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK)
                             return;
-                        if (CR3FileFormatHandler.CanLoad(Path.GetExtension(selectedItem.FullPath).ToLowerInvariant()))
+                        if (CR3FileFormatHandler.CanLoad(Path.GetExtension(selectedItem.FullPath).ToLowerInvariant()) && selectedItem.Orientation == Rotation.Rotate0)
                         {
                             await CR3FileFormatHandler.ExtractJpegAsync(selectedItem.FullPath, sourceFileName, _mainViewModel.Settings, ct);
                         }
@@ -295,7 +295,7 @@ namespace PhotoLocator
                     {
                         await Task.Run(() => JpegXlFileFormatHandler.TranscodeToJxl(item.FullPath, targetFileName, null, ct), ct);
                     }
-                    else if (CR3FileFormatHandler.CanLoad(sourceType) && targetType == "jpg")
+                    else if (CR3FileFormatHandler.CanLoad(sourceType) && targetType == "jpg" && item.Orientation == Rotation.Rotate0)
                     {
                         await Task.Run(() => CR3FileFormatHandler.ExtractJpegAsync(item.FullPath, targetFileName, _mainViewModel.Settings, ct), ct);
                     }

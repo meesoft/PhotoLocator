@@ -41,7 +41,7 @@ namespace PhotoLocator.PictureFileFormats
                 using var targetFile = File.Create(targetPath);
                 await targetFile.WriteAsync(buffer, ct);
             }
-            if (settings.ExifToolPath is not null)
+            if (!string.IsNullOrEmpty(settings.ExifToolPath))
                 await ExifTool.TransferMetadataAsync(sourcePath, targetPath, targetPath, settings.ExifToolPath, ct);
         }
 
