@@ -208,8 +208,12 @@ namespace PhotoLocator
                 try
                 {
                     if (_screenDpi.DpiScaleX == 0)
-                        App.Current.Dispatcher.Invoke(
-                            () => _screenDpi = VisualTreeHelper.GetDpi(App.Current.MainWindow));
+                        App.Current.Dispatcher.Invoke(() =>
+                        {
+                            Window? mainWindow;
+                            if (_screenDpi.DpiScaleX == 0 && (mainWindow = App.Current?.MainWindow) is not null)
+                                _screenDpi = VisualTreeHelper.GetDpi(mainWindow);
+                        });
                     var thumbnailPixelSize = ThumbnailSize * _screenDpi.DpiScaleX;
                     int thumbnailIntPixelSize = IntMath.Round(thumbnailPixelSize);
                     thumbnail = LoadPreviewInternal(thumbnailIntPixelSize, false, null, ct);
@@ -221,11 +225,7 @@ namespace PhotoLocator
                     thumbnail.Freeze();
                     return thumbnail;
                 }
-                catch (OperationCanceledException)
-                {
-                    throw;
-                }
-                catch (Exception ex)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     Log.Write($"Failed to loads thumbnail for {Name}: {ex}");
                     return TryLoadShellThumbnail(large: false, ShellThumbnailFormatOption.IconOnly, ct);
@@ -321,11 +321,7 @@ namespace PhotoLocator
                     return bitmap;
                 }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 ExceptionHandler.LogException(ex);
                 fileStream.Position = 0; // Fallback to default reader

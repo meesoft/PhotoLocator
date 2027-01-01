@@ -7,15 +7,16 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using System.Windows.Interop;
 using Forms = System.Windows.Forms;
 
 namespace PhotoLocator
@@ -59,8 +60,10 @@ namespace PhotoLocator
             if (screen is not null)
             {
                 WindowState = WindowState.Normal;
-                Left = screen.WorkingArea.Left;
-                Top = screen.WorkingArea.Top;
+                var windowHandle = new WindowInteropHelper(this).Handle;
+                if (!WinAPI.SetWindowPos(windowHandle, IntPtr.Zero, screen.WorkingArea.Left, screen.WorkingArea.Top, 0, 0,
+                    WinAPI.SWP_NOSIZE | WinAPI.SWP_NOZORDER | WinAPI.SWP_NOACTIVATE))
+                    ExceptionHandler.LogException(new Win32Exception(Marshal.GetLastWin32Error()));
             }
             Width = 1200;
             Height = 600;
@@ -150,7 +153,11 @@ namespace PhotoLocator
             registrySettings.LeftColumnWidth = (int)LeftColumn.Width.Value;
             registrySettings.SelectedLayer = GetSelectedMapLayerName();
             registrySettings.SortOrder = _viewModel.Items.SortOrder;
-            _viewModel.Dispose();
+        }
+
+        private void HandleWindowClosed(object? sender, EventArgs e)
+        {
+            Dispose();
         }
 
         private string? GetSelectedMapLayerName()

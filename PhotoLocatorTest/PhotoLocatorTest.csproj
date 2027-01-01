@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
 	  <RootNamespace>PhotoLocator</RootNamespace>
     <IsPackable>false</IsPackable>
+    <NoWarn>MSTEST0084</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
