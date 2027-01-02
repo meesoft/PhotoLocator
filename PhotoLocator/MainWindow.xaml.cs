@@ -52,6 +52,9 @@ namespace PhotoLocator
 
         private void HandleWindowLoaded(object sender, RoutedEventArgs e)
         {
+            const int MinWindowWidth = 1200;
+            const int MinWindowHeight = 600;
+
             using var registrySettings = new RegistrySettings();
 
             var monitorName = registrySettings.MainWindowMonitor;
@@ -64,9 +67,14 @@ namespace PhotoLocator
                 if (!WinAPI.SetWindowPos(windowHandle, IntPtr.Zero, screen.WorkingArea.Left, screen.WorkingArea.Top, 0, 0,
                     WinAPI.SWP_NOSIZE | WinAPI.SWP_NOZORDER | WinAPI.SWP_NOACTIVATE))
                     ExceptionHandler.LogException(new Win32Exception(Marshal.GetLastWin32Error()));
+                Width = Math.Min(MinWindowWidth, screen.WorkingArea.Width);
+                Height = Math.Min(MinWindowHeight, screen.WorkingArea.Height);
             }
-            Width = 1200;
-            Height = 600;
+            else
+            {
+                Width = MinWindowWidth;
+                Height = MinWindowHeight;
+            }
             WindowState = WindowState.Maximized;
 
             _viewModel.Settings.AssignSettings(registrySettings);
