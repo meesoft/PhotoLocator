@@ -181,7 +181,15 @@ namespace PhotoLocator
         private static async Task<(BitmapSource, BitmapMetadata?)> LoadImageWithMetadataAsync(PictureItemViewModel item, CancellationToken ct = default)
         {
             var image = await item.LoadPreviewAsync(ct, preservePixelFormat: true).ConfigureAwait(false);
-            var metadata = image is BitmapFrame frame ? frame.Metadata as BitmapMetadata : null;
+            BitmapMetadata? metadata = null;
+            try
+            {
+                metadata = image is BitmapFrame frame ? frame.Metadata as BitmapMetadata : null;
+            }
+            catch (InvalidOperationException ex) 
+            {
+                ExceptionHandler.LogException(ex);
+            }
             if (image is not null && metadata is not null)
                 return (image, metadata);
             try

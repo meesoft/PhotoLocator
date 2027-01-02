@@ -7,14 +7,17 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Forms = System.Windows.Forms;
 
 namespace PhotoLocator
 {
@@ -49,7 +52,31 @@ namespace PhotoLocator
 
         private void HandleWindowLoaded(object sender, RoutedEventArgs e)
         {
+            const int MinWindowWidth = 1200;
+            const int MinWindowHeight = 600;
+
             using var registrySettings = new RegistrySettings();
+
+            var monitorName = registrySettings.MainWindowMonitor;
+            var screen = Forms.Screen.AllScreens.FirstOrDefault(s =>
+                string.Equals(s.DeviceName, monitorName, StringComparison.OrdinalIgnoreCase));
+            if (screen is not null)
+            {
+                WindowState = WindowState.Normal;
+                var windowHandle = new WindowInteropHelper(this).Handle;
+                if (!WinAPI.SetWindowPos(windowHandle, IntPtr.Zero, screen.WorkingArea.Left, screen.WorkingArea.Top, 0, 0,
+                    WinAPI.SWP_NOSIZE | WinAPI.SWP_NOZORDER | WinAPI.SWP_NOACTIVATE))
+                    ExceptionHandler.LogException(new Win32Exception(Marshal.GetLastWin32Error()));
+                Width = Math.Min(MinWindowWidth, screen.WorkingArea.Width);
+                Height = Math.Min(MinWindowHeight, screen.WorkingArea.Height);
+            }
+            else
+            {
+                Width = MinWindowWidth;
+                Height = MinWindowHeight;
+            }
+            WindowState = WindowState.Maximized;
+
             _viewModel.Settings.AssignSettings(registrySettings);
             CheckToolPaths();
 
@@ -113,26 +140,32 @@ namespace PhotoLocator
             }
         }
 
-        private static void CleanupTileCache(string tileCachePath)
+        private static async Task CleanupTileCache(string tileCachePath)
         {
-            Task.Delay(4000).Wait();
+            await Task.Delay(4000);
             var timeThreshold = DateTime.Now - TimeSpan.FromDays(365);
             foreach (var cacheFile in new DirectoryInfo(tileCachePath).EnumerateFiles("*.*", SearchOption.AllDirectories))
                 if (cacheFile.CreationTime < timeThreshold)
                     cacheFile.Delete();
         }
 
-        private void HandleWindowClosed(object sender, EventArgs e)
+        private void HandleWindowClosing(object sender, CancelEventArgs e)
         {
             using var registrySettings = new RegistrySettings();
             registrySettings.AssignSettings(_viewModel.Settings);
+            var windowHandle = new WindowInteropHelper(this).Handle;
+            registrySettings.MainWindowMonitor = Forms.Screen.FromHandle(windowHandle).DeviceName;
             if (!string.IsNullOrEmpty(_viewModel.PhotoFolderPath))
                 registrySettings.PhotoFolderPath = _viewModel.PhotoFolderPath;
             registrySettings.ViewMode = _viewModel.SelectedViewModeItem?.Tag as ViewMode? ?? ViewMode.Map;
             registrySettings.LeftColumnWidth = (int)LeftColumn.Width.Value;
             registrySettings.SelectedLayer = GetSelectedMapLayerName();
             registrySettings.SortOrder = _viewModel.Items.SortOrder;
-            _viewModel.Dispose();
+        }
+
+        private void HandleWindowClosed(object? sender, EventArgs e)
+        {
+            Dispose();
         }
 
         private string? GetSelectedMapLayerName()

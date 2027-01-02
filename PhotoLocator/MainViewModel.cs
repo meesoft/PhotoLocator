@@ -1445,7 +1445,8 @@ namespace PhotoLocator
                         if (item.IsSelected && item.GeoTagPresent)
                             MapCenter = item.Location;
                         _loadImagesProgress = ++progress / (double)reordered.Length;
-                        ProgressBarValue = _loadImagesProgress;
+                        if (!IsProgressBarVisible)
+                            ProgressBarValue = _loadImagesProgress;
                     });
                 await _loadPicturesTask;
                 _loadPicturesTask = null;
@@ -1472,7 +1473,7 @@ namespace PhotoLocator
                 await RunProcessWithProgressBarAsync(async (progressCallback, ct) =>
                 {
                     progressCallback(_loadImagesProgress);
-                    while (_loadPicturesTask != null && await Task.WhenAny(_loadPicturesTask, Task.Delay(TimeSpan.FromSeconds(1), ct)) != _loadPicturesTask)
+                    while (_loadPicturesTask != null && await Task.WhenAny(_loadPicturesTask, Task.Delay(TimeSpan.FromSeconds(0.1), ct)) != _loadPicturesTask)
                         progressCallback(_loadImagesProgress);
                 }, "Loading images...");
         }

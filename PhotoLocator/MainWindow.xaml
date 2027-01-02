@@ -10,14 +10,13 @@
         xmlns:controls="clr-namespace:PhotoLocator.Controls"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=local:MainViewModel, IsDesignTimeCreatable=True}"
-        Loaded="HandleWindowLoaded" Closed="HandleWindowClosed"
+        Loaded="HandleWindowLoaded" Closing="HandleWindowClosing" Closed="HandleWindowClosed"
         AllowDrop="True" Drop="HandleDrop" 
         PreviewKeyDown="HandleWindowKeyDown"
         IsEnabled="{Binding IsWindowEnabled}"
-        WindowState="Maximized"
         Title="{Binding WindowTitle}" 
-        Height="500" Width="1200"
-        d:DesignWidth="1800"
+        Height="1" Width="1"
+        d:DesignWidth="1800" d:DesignHeight="500"
         Background="Black">
 
     <Window.Resources>
@@ -90,7 +89,7 @@
                     </LinearGradientBrush>
                 </Border.Background>
                 <Grid Height="20" Margin="5" >
-                    <ProgressBar Value="{Binding ProgressBarValue}" Maximum="1" IsIndeterminate="{Binding ProgressBarIsIndeterminate}" />
+                    <ProgressBar Value="{Binding ProgressBarValue}" Maximum="1" IsIndeterminate="{Binding ProgressBarIsIndeterminate}"  />
                     <TextBlock Margin="5,0" Text="{Binding ProgressBarText}"/>
                 </Grid>
             </Border>
